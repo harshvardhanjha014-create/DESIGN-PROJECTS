@@ -1,0 +1,1195 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ISRO — SpaceX-Inspired Editorial Concept</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;500;700&family=Roboto:wght@300;400;500;700&display=swap"
+        rel="stylesheet" />
+    <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
+    <style>
+        :root {
+            --bg: #000000;
+            --fg: #ffffff;
+            --fg-dim: rgba(255, 255, 255, 0.74);
+            --fg-muted: rgba(255, 255, 255, 0.48);
+            --line: rgba(255, 255, 255, 0.2);
+            --sans: 'Roboto', system-ui, -apple-system, sans-serif;
+            --mono: 'Roboto Mono', ui-monospace, monospace;
+            --scroll-p: 0;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        html {
+            scroll-behavior: smooth;
+            background: var(--bg);
+            color: var(--fg);
+            font-family: var(--sans);
+        }
+
+        body {
+            background: var(--bg);
+            overflow-x: hidden;
+        }
+
+        /* ---------- ALTERNATING SEGMENT POLARITY ---------- */
+        .theme-black {
+            --seg-bg: #000000;
+            --seg-fg: #ffffff;
+            --seg-dim: rgba(255, 255, 255, 0.74);
+            --seg-muted: rgba(255, 255, 255, 0.52);
+            --seg-line: rgba(255, 255, 255, 0.2);
+            background: var(--seg-bg);
+            color: var(--seg-fg);
+        }
+
+        .theme-white {
+            --seg-bg: #ffffff;
+            --seg-fg: #090909;
+            --seg-dim: rgba(9, 9, 9, 0.76);
+            --seg-muted: rgba(9, 9, 9, 0.56);
+            --seg-line: rgba(9, 9, 9, 0.18);
+            background: var(--seg-bg);
+            color: var(--seg-fg);
+        }
+
+        /* ---------- 7-SECOND ASSEMBLY + LIFTOFF LOADER ---------- */
+        #preloader {
+            position: fixed;
+            inset: 0;
+            z-index: 200;
+            background: #000000;
+            display: grid;
+            place-items: center;
+            transition: opacity 0.65s ease, visibility 0.65s ease;
+        }
+
+        #preloader.done {
+            opacity: 0;
+            visibility: hidden;
+            pointer-events: none;
+        }
+
+        .loader-wrap {
+            width: min(500px, 92vw);
+            text-align: center;
+        }
+
+        #launchCanvas {
+            width: 100%;
+            height: 330px;
+            display: block;
+            margin: 0 auto 10px;
+        }
+
+        .loader-meta {
+            display: flex;
+            justify-content: space-between;
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            letter-spacing: 0.08em;
+            color: var(--fg-dim);
+            border-top: 1px solid var(--line);
+            padding-top: 10px;
+        }
+
+        .loader-track {
+            height: 1px;
+            background: var(--line);
+            margin-top: 10px;
+        }
+
+        .loader-track>i {
+            display: block;
+            height: 100%;
+            width: 0%;
+            background: #f3efe6;
+        }
+
+        /* ---------- TOP NAV (UNCHANGED) ---------- */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 60;
+            height: 68px;
+            padding: 0 clamp(18px, 4vw, 48px);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 20px;
+            background: linear-gradient(to bottom, rgba(0, 0, 0, 0.92), rgba(0, 0, 0, 0));
+            backdrop-filter: blur(6px);
+        }
+
+        .nav-left {
+            display: flex;
+            align-items: center;
+            gap: clamp(18px, 2.6vw, 38px);
+        }
+
+        .wordmark {
+            color: var(--fg);
+            text-decoration: none;
+            font-family: var(--sans);
+            font-weight: 700;
+            font-size: 1.05rem;
+            letter-spacing: 0.28em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: clamp(14px, 1.8vw, 26px);
+        }
+
+        nav a {
+            color: var(--fg);
+            text-decoration: none;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            opacity: 0.9;
+            white-space: nowrap;
+        }
+
+        nav a:hover {
+            opacity: 0.55;
+        }
+
+        .launch-pill {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid var(--line);
+            background: rgba(0, 0, 0, 0.75);
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            white-space: nowrap;
+        }
+
+        .launch-pill button {
+            background: none;
+            border: none;
+            color: var(--fg);
+            padding: 8px 12px;
+            font: inherit;
+            letter-spacing: inherit;
+            text-transform: inherit;
+            cursor: pointer;
+        }
+
+        .launch-pill span {
+            padding: 8px 12px;
+            border-left: 1px solid var(--line);
+            color: var(--fg-dim);
+        }
+
+        /* ---------- HERO (SEGMENT 1: BLACK) ---------- */
+        .hero {
+            position: relative;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            padding: 110px clamp(20px, 5vw, 72px) 64px;
+            overflow: hidden;
+        }
+
+        #webglStage {
+            position: absolute;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            cursor: crosshair;
+        }
+
+        .hero-copy {
+            position: relative;
+            z-index: 2;
+            max-width: 560px;
+            pointer-events: none;
+            transform: translateY(calc(var(--scroll-p) * -90px));
+            opacity: calc(1 - var(--scroll-p) * 1.15);
+            will-change: transform, opacity;
+        }
+
+        .hero-copy h1 {
+            font-size: clamp(2.8rem, 5.4vw, 4.7rem);
+            font-weight: 400;
+            line-height: 1.06;
+            letter-spacing: -0.025em;
+            margin-bottom: 22px;
+        }
+
+        .hero-copy p {
+            font-size: clamp(1rem, 1.35vw, 1.22rem);
+            font-weight: 300;
+            line-height: 1.55;
+            color: var(--fg-dim);
+            margin-bottom: 30px;
+        }
+
+        .cta-white {
+            pointer-events: auto;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            background: #ffffff;
+            color: #000000;
+            text-decoration: none;
+            font-family: var(--sans);
+            font-weight: 500;
+            font-size: 0.92rem;
+            padding: 12px 22px;
+            border: 1px solid #ffffff;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .cta-white:hover {
+            background: transparent;
+            color: #ffffff;
+        }
+
+        .hero-hint {
+            position: absolute;
+            bottom: 26px;
+            right: clamp(20px, 5vw, 72px);
+            z-index: 2;
+            font-family: var(--mono);
+            font-size: 0.72rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            color: var(--fg-muted);
+            pointer-events: none;
+        }
+
+        /* ---------- FULL-BLEED BANDS ---------- */
+        .band {
+            position: relative;
+            min-height: 82vh;
+            display: flex;
+            align-items: flex-end;
+            padding: 72px clamp(20px, 5vw, 72px);
+            border-top: 1px solid var(--seg-line);
+            overflow: hidden;
+        }
+
+        .band-bg {
+            position: absolute;
+            inset: -12% 0;
+            width: 100%;
+            height: 124%;
+            object-fit: cover;
+            transform: translateY(var(--parallax, 0px)) scale(1.04);
+            transition: transform 0.15s linear;
+            z-index: 0;
+            will-change: transform;
+        }
+
+        .theme-black .band-bg {
+            filter: grayscale(100%) contrast(1.18) brightness(0.52);
+        }
+
+        .theme-white .band-bg {
+            filter: grayscale(100%) contrast(1.12) brightness(1.32);
+            opacity: 0.26;
+        }
+
+        .theme-black .band-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.38) 58%, rgba(0, 0, 0, 0.74) 100%);
+            z-index: 1;
+        }
+
+        .theme-white .band-scrim {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(90deg, rgba(255, 255, 255, 0.95) 0%, rgba(255, 255, 255, 0.72) 58%, rgba(255, 255, 255, 0.9) 100%);
+            z-index: 1;
+        }
+
+        .band-content {
+            position: relative;
+            z-index: 2;
+            max-width: 620px;
+            opacity: 0;
+            transform: translateY(28px);
+            transition: opacity 0.75s cubic-bezier(0.16, 1, 0.3, 1), transform 0.75s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+
+        .band.in-view .band-content {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .band-kicker {
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            color: var(--seg-muted);
+            margin-bottom: 10px;
+        }
+
+        .band h2 {
+            font-size: clamp(2.1rem, 4.2vw, 3.4rem);
+            font-weight: 400;
+            letter-spacing: -0.02em;
+            margin-bottom: 14px;
+        }
+
+        .band p {
+            color: var(--seg-dim);
+            font-weight: 300;
+            font-size: 1.04rem;
+            margin-bottom: 24px;
+        }
+
+        .ghost-btn {
+            background: none;
+            border: 1px solid var(--seg-fg);
+            color: var(--seg-fg);
+            padding: 11px 22px;
+            font-family: var(--mono);
+            font-size: 0.76rem;
+            letter-spacing: 0.12em;
+            text-transform: uppercase;
+            cursor: pointer;
+            transition: background 0.2s ease, color 0.2s ease;
+        }
+
+        .theme-black .ghost-btn:hover {
+            background: #ffffff;
+            color: #000000;
+        }
+
+        .theme-white .ghost-btn:hover {
+            background: #090909;
+            color: #ffffff;
+        }
+
+        /* ---------- HAIRLINE ARCHIVE LEDGER ---------- */
+        .ledger {
+            padding: 72px clamp(20px, 5vw, 72px);
+            border-top: 1px solid var(--seg-line);
+        }
+
+        .ledger-top {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 20px;
+            margin-bottom: 28px;
+        }
+
+        .ledger-top h2 {
+            font-size: clamp(1.8rem, 3vw, 2.5rem);
+            font-weight: 400;
+        }
+
+        .tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+        }
+
+        .tab {
+            background: none;
+            border: none;
+            border-bottom: 1px solid transparent;
+            color: var(--seg-muted);
+            font-family: var(--mono);
+            font-size: 0.76rem;
+            letter-spacing: 0.1em;
+            text-transform: uppercase;
+            padding-bottom: 5px;
+            cursor: pointer;
+        }
+
+        .tab.active,
+        .tab:hover {
+            color: var(--seg-fg);
+            border-bottom-color: var(--seg-fg);
+        }
+
+        .row {
+            display: grid;
+            grid-template-columns: 130px minmax(220px, 1.4fr) minmax(130px, 0.9fr) minmax(150px, 1fr) 110px;
+            gap: 18px;
+            padding: 19px 0;
+            border-top: 1px solid var(--seg-line);
+            align-items: center;
+            opacity: 0;
+            transform: translateY(14px);
+            transition: opacity 0.55s ease, transform 0.55s ease, padding-left 0.2s ease;
+        }
+
+        .row.in-view {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .row:last-child {
+            border-bottom: 1px solid var(--seg-line);
+        }
+
+        .row:hover {
+            padding-left: 6px;
+        }
+
+        .row .mono {
+            font-size: 0.76rem;
+            color: var(--seg-dim);
+        }
+
+        .row strong {
+            font-size: 1.08rem;
+            font-weight: 500;
+        }
+
+        .row .right {
+            text-align: right;
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+        }
+
+        footer {
+            padding: 36px clamp(20px, 5vw, 72px);
+            border-top: 1px solid var(--seg-line);
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 16px;
+            font-family: var(--mono);
+            font-size: 0.74rem;
+            color: var(--seg-muted);
+        }
+
+        @media (max-width: 960px) {
+            nav {
+                display: none;
+            }
+
+            .row {
+                grid-template-columns: 1fr;
+                gap: 6px;
+                align-items: start;
+            }
+
+            .row .right {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <!-- 7-Second Symbolic Rocket Assembly + Gas-Ejection Liftoff Loader -->
+    <div id="preloader">
+        <div class="loader-wrap">
+            <canvas id="launchCanvas" width="500" height="330"></canvas>
+            <div class="loader-meta">
+                <span id="loaderPhase">T-07.0 • STAGE ASSEMBLY</span>
+                <span id="loaderPct">0%</span>
+            </div>
+            <div class="loader-track"><i id="loaderBar"></i></div>
+        </div>
+    </div>
+
+    <!-- Top Nav Kept Untouched -->
+    <header>
+        <div class="nav-left">
+            <a href="#top" class="wordmark">ISRO</a>
+            <nav>
+                <a href="#vehicles">Vehicles</a>
+                <a href="#human">Human Spaceflight</a>
+                <a href="#missions">Missions</a>
+                <a href="#centers">Centers</a>
+            </nav>
+        </div>
+        <div class="launch-pill">
+            <button type="button" id="replayBtn">Upcoming Launches</button>
+            <span id="countdownPill">T-42:00:00:00</span>
+        </div>
+    </header>
+
+    <main id="top">
+        <!-- Segment 1: Black (Moon Hero) -->
+        <section class="hero theme-black">
+            <canvas id="webglStage"></canvas>
+            <div class="hero-copy">
+                <h1>Making space<br />accessible</h1>
+                <p>
+                    ISRO was founded under the belief that a future where India is leading orbital science, lunar
+                    exploration, and human spaceflight is fundamentally more inspiring.
+                </p>
+                <a href="#missions" class="cta-white">Explore →</a>
+            </div>
+            <div class="hero-hint">7s star pulse • Click to pull • Drag to orbit</div>
+        </section>
+
+        <!-- Segment 2: White -->
+        <section id="vehicles" class="band theme-white" data-parallax="0.18">
+            <img class="band-bg" src="https://upload.wikimedia.org/wikipedia/commons/2/27/PSLV-CA-C29.jpg"
+                alt="ISRO PSLV launch vehicle lifting off from Sriharikota" onerror="this.src=FALLBACK_PHOTO;" />
+            <div class="band-scrim"></div>
+            <div class="band-content">
+                <div class="band-kicker">Orbital Fleet • SDSC SHAR</div>
+                <h2>PSLV, LVM3 & SSLV</h2>
+                <p>
+                    Precision multi-orbit insertion, heavy-lift lunar trajectories, and responsive small-satellite
+                    deployment engineered for reliability.
+                </p>
+                <button class="ghost-btn" type="button"
+                    onclick="document.getElementById('missions').scrollIntoView()">View Manifest</button>
+            </div>
+        </section>
+
+        <!-- Segment 3: Black -->
+        <section id="human" class="band theme-black" data-parallax="-0.14">
+            <img class="band-bg" src="https://upload.wikimedia.org/wikipedia/commons/2/27/PSLV-CA-C29.jpg"
+                alt="Gaganyaan human spaceflight program backdrop" style="object-position: center 20%;"
+                onerror="this.src=FALLBACK_PHOTO;" />
+            <div class="band-scrim"></div>
+            <div class="band-content">
+                <div class="band-kicker">Human Spaceflight</div>
+                <h2>Gaganyaan Programme</h2>
+                <p>
+                    Validating crew-module systems, autonomous abort envelopes, and orbital recovery in Low Earth Orbit.
+                </p>
+                <button class="ghost-btn" type="button"
+                    onclick="document.getElementById('missions').scrollIntoView()">Mission Log</button>
+            </div>
+        </section>
+
+        <!-- Segment 4: White -->
+        <section id="missions" class="ledger theme-white">
+            <div class="ledger-top">
+                <h2>Mission Index</h2>
+                <div class="tabs" id="filterTabs">
+                    <button class="tab active" data-cat="All">All</button>
+                    <button class="tab" data-cat="Lunar">Lunar</button>
+                    <button class="tab" data-cat="Solar">Solar</button>
+                    <button class="tab" data-cat="Human">Human</button>
+                    <button class="tab" data-cat="Earth">Earth</button>
+                </div>
+            </div>
+            <div id="missionRows"></div>
+        </section>
+
+        <!-- Segment 5: Black (Extra segment — not in top nav) -->
+        <section id="telemetry" class="band theme-black" data-parallax="0.12">
+            <img class="band-bg" src="https://upload.wikimedia.org/wikipedia/commons/2/27/PSLV-CA-C29.jpg"
+                alt="Deep-space telemetry and ground relay operations" style="object-position: center 65%;"
+                onerror="this.src=FALLBACK_PHOTO;" />
+            <div class="band-scrim"></div>
+            <div class="band-content">
+                <div class="band-kicker">Deep Space Network • ISTRAC</div>
+                <h2>Autonomous Navigation & Relay</h2>
+                <p>
+                    S-band and X-band tracking corridors, optical terrain-relative descent checks, and continuous
+                    telemetry lock across cislunar arcs.
+                </p>
+                <button class="ghost-btn" type="button"
+                    onclick="document.getElementById('payloads').scrollIntoView()">Inspect Subsystems</button>
+            </div>
+        </section>
+
+        <!-- Segment 6: White (Extra segment — not in top nav) -->
+        <section id="payloads" class="ledger theme-white">
+            <div class="ledger-top">
+                <h2>Flight Subsystems</h2>
+                <span class="mono" style="color:var(--seg-muted); font-size:0.76rem;">PROPULSION • AVIONICS •
+                    THERMAL</span>
+            </div>
+            <div class="row">
+                <span class="mono">CE-20</span>
+                <strong>Cryogenic Upper Stage Engine</strong>
+                <span class="mono">LOX / LH2</span>
+                <span class="mono">Restartable Cycle</span>
+                <span class="right">Flight Proven</span>
+            </div>
+            <div class="row">
+                <span class="mono">NAVIC-L</span>
+                <strong>Regional Timing & Positioning</strong>
+                <span class="mono">L1 / L5 Bands</span>
+                <span class="mono">Atomic Reference</span>
+                <span class="right">Operational</span>
+            </div>
+            <div class="row">
+                <span class="mono">ECS-MK2</span>
+                <strong>Crew Cabin Life Support</strong>
+                <span class="mono">Closed Loop</span>
+                <span class="mono">Pressure & O2</span>
+                <span class="right">Qualification</span>
+            </div>
+        </section>
+
+        <!-- Segment 7: Black -->
+        <section id="centers" class="ledger theme-black">
+            <div class="ledger-top">
+                <h2>Centers</h2>
+                <span class="mono" style="color:var(--seg-muted); font-size:0.76rem;">SDSC SHAR • URSC • VSSC •
+                    NRSC</span>
+            </div>
+            <div class="row">
+                <span class="mono">SDSC SHAR</span>
+                <strong>Satish Dhawan Space Centre</strong>
+                <span class="mono">Sriharikota</span>
+                <span class="mono">Launch Complexes</span>
+                <span class="right">Active</span>
+            </div>
+            <div class="row">
+                <span class="mono">URSC</span>
+                <strong>U R Rao Satellite Centre</strong>
+                <span class="mono">Bengaluru</span>
+                <span class="mono">Spacecraft Integration</span>
+                <span class="right">Active</span>
+            </div>
+            <div class="row">
+                <span class="mono">VSSC</span>
+                <strong>Vikram Sarabhai Space Centre</strong>
+                <span class="mono">Thiruvananthapuram</span>
+                <span class="mono">Vehicle Engineering</span>
+                <span class="right">Active</span>
+            </div>
+        </section>
+    </main>
+
+    <footer class="theme-white">
+        <span>ISRO Unofficial Concept Redesign • Not affiliated with ISRO • Sample countdown</span>
+        <span>Three.js WebGL • Off-White Moon Shader • Roboto</span>
+    </footer>
+
+    <script>
+        const FALLBACK_PHOTO = 'data:image/svg+xml;utf8,' + encodeURIComponent(
+            `<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900"><rect width="100%" height="100%" fill="#050505"/><circle cx="1180" cy="450" r="300" fill="#161512" stroke="#57544c" stroke-width="2"/><text x="90" y="780" fill="#6b665c" font-family="monospace" font-size="24">ISRO ARCHIVE PLATE</text></svg>`
+        );
+
+        const MISSIONS = [
+            { id: 'CY3-2023', name: 'Chandrayaan-3', cat: 'Lunar', vehicle: 'LVM3-M4', orbit: 'South Pole', status: 'Completed' },
+            { id: 'ADL1-2023', name: 'Aditya-L1', cat: 'Solar', vehicle: 'PSLV-C57', orbit: 'Sun-Earth L1', status: 'Active' },
+            { id: 'GNY-G1', name: 'Gaganyaan G1', cat: 'Human', vehicle: 'HLVM3', orbit: '400 km LEO', status: 'Upcoming' },
+            { id: 'EOS08-2024', name: 'EOS-08', cat: 'Earth', vehicle: 'SSLV-D3', orbit: '475 km LEO', status: 'Active' }
+        ];
+
+        const missionRows = document.getElementById('missionRows');
+        const io = new IntersectionObserver(entries => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) entry.target.classList.add('in-view');
+            });
+        }, { threshold: 0.14 });
+
+        function observeRows() {
+            document.querySelectorAll('.row, .band').forEach(el => io.observe(el));
+        }
+
+        function renderMissions(cat = 'All') {
+            const list = cat === 'All' ? MISSIONS : MISSIONS.filter(m => m.cat === cat);
+            missionRows.innerHTML = list.map(m => `
+        <div class="row">
+          <span class="mono">${m.id}</span>
+          <strong>${m.name}</strong>
+          <span class="mono">${m.vehicle}</span>
+          <span class="mono">${m.orbit}</span>
+          <span class="right">${m.status}</span>
+        </div>
+      `).join('');
+            observeRows();
+        }
+        document.getElementById('filterTabs').addEventListener('click', e => {
+            const btn = e.target.closest('.tab');
+            if (!btn) return;
+            document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+            renderMissions(btn.dataset.cat);
+        });
+        renderMissions();
+        observeRows();
+
+        const launchTarget = Date.now() + 42 * 86400000;
+        const countdownPill = document.getElementById('countdownPill');
+        function tickCountdown() {
+            const diff = Math.max(0, launchTarget - Date.now());
+            const d = String(Math.floor(diff / 86400000)).padStart(2, '0');
+            const h = String(Math.floor((diff / 3600000) % 24)).padStart(2, '0');
+            const m = String(Math.floor((diff / 60000) % 60)).padStart(2, '0');
+            const s = String(Math.floor((diff / 1000) % 60)).padStart(2, '0');
+            countdownPill.textContent = `T-${d}:${h}:${m}:${s}`;
+        }
+        setInterval(tickCountdown, 1000);
+        tickCountdown();
+
+        // ---------- SCROLL ANIMATION ----------
+        let scrollProgress = 0;
+        const bands = Array.from(document.querySelectorAll('.band'));
+        function onScroll() {
+            const heroH = window.innerHeight || 1;
+            scrollProgress = Math.min(1, Math.max(0, window.scrollY / heroH));
+            document.documentElement.style.setProperty('--scroll-p', scrollProgress.toFixed(4));
+            for (const band of bands) {
+                const rect = band.getBoundingClientRect();
+                const factor = parseFloat(band.dataset.parallax || '0');
+                const centerOffset = (rect.top + rect.height * 0.5 - window.innerHeight * 0.5) / window.innerHeight;
+                const img = band.querySelector('.band-bg');
+                if (img) img.style.setProperty('--parallax', `${(centerOffset * factor * 160).toFixed(1)}px`);
+            }
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+
+        // ---------- HERO WEBGL: OFF-WHITE SUPERMOON + 7s STARS ----------
+        const stage = document.getElementById('webglStage');
+        const renderer = new THREE.WebGLRenderer({ canvas: stage, antialias: true, powerPreference: 'high-performance' });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+
+        const scene = new THREE.Scene();
+        const camera = new THREE.PerspectiveCamera(40, window.innerWidth / window.innerHeight, 0.1, 160);
+        camera.position.set(0, 0, 5.4);
+
+        function createSmoothOffWhiteMoonTexture(width = 1024, height = 512) {
+            const c = document.createElement('canvas');
+            c.width = width; c.height = height;
+            const g = c.getContext('2d');
+            g.fillStyle = '#e7e4dc';
+            g.fillRect(0, 0, width, height);
+
+            let seed = 8821;
+            const rand = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+            for (let i = 0; i < 16; i++) {
+                const x = rand() * width, y = (0.18 + rand() * 0.64) * height, r = 65 + rand() * 145;
+                const grd = g.createRadialGradient(x, y, r * 0.15, x, y, r);
+                grd.addColorStop(0, 'rgba(92, 90, 84, 0.42)');
+                grd.addColorStop(1, 'rgba(92, 90, 84, 0)');
+                g.fillStyle = grd;
+                g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+            }
+            for (let i = 0; i < 120; i++) {
+                const x = rand() * width, y = (0.12 + rand() * 0.76) * height, r = 8 + Math.pow(rand(), 2.2) * 34;
+                const grd = g.createRadialGradient(x, y, r * 0.2, x, y, r);
+                grd.addColorStop(0, 'rgba(72, 70, 66, 0.18)');
+                grd.addColorStop(0.85, 'rgba(248, 245, 238, 0.12)');
+                grd.addColorStop(1, 'rgba(248, 245, 238, 0)');
+                g.fillStyle = grd;
+                g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.colorSpace = THREE.SRGBColorSpace;
+            tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+            return tex;
+        }
+
+        const moonTex = createSmoothOffWhiteMoonTexture();
+        const texLoader = new THREE.TextureLoader();
+        texLoader.setCrossOrigin('anonymous');
+        texLoader.load(
+            'https://upload.wikimedia.org/wikipedia/commons/d/db/Moonmap_from_clementine_data.png',
+            tex => {
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.colorSpace = THREE.SRGBColorSpace;
+                tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+                moonMat.uniforms.uMap.value = tex;
+                moonMat.needsUpdate = true;
+            }
+        );
+
+        const moonMat = new THREE.ShaderMaterial({
+            uniforms: {
+                uMap: { value: moonTex },
+                uLightDir: { value: new THREE.Vector3(-0.85, 0.25, 0.5).normalize() }
+            },
+            vertexShader: `
+        varying vec2 vUv;
+        varying vec3 vNormal;
+        void main() {
+          vUv = uv;
+          vNormal = normalize(normalMatrix * normal);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+        }
+      `,
+            fragmentShader: `
+        uniform sampler2D uMap;
+        uniform vec3 uLightDir;
+        varying vec2 vUv;
+        varying vec3 vNormal;
+
+        void main() {
+          vec2 px = vec2(1.0 / 1024.0, 1.0 / 512.0) * 1.8;
+          float lum = (
+            dot(texture2D(uMap, vUv).rgb, vec3(0.333)) * 2.0 +
+            dot(texture2D(uMap, vUv + vec2(px.x, 0.0)).rgb, vec3(0.333)) +
+            dot(texture2D(uMap, vUv - vec2(px.x, 0.0)).rgb, vec3(0.333)) +
+            dot(texture2D(uMap, vUv + vec2(0.0, px.y)).rgb, vec3(0.333)) +
+            dot(texture2D(uMap, vUv - vec2(0.0, px.y)).rgb, vec3(0.333))
+          ) / 6.0;
+
+          vec3 n = normalize(vNormal);
+          float ndotl = dot(n, uLightDir);
+          float lit = smoothstep(-0.18, 0.72, ndotl);
+          float viewDot = max(dot(n, vec3(0.0, 0.0, 1.0)), 0.0);
+          float rim = pow(1.0 - viewDot, 3.2);
+
+          vec3 darkSide = vec3(0.03, 0.03, 0.028);
+          vec3 offWhiteTone = mix(vec3(0.46, 0.45, 0.42), vec3(0.96, 0.94, 0.89), lum);
+          vec3 color = mix(darkSide, offWhiteTone * 1.12, lit);
+          color += vec3(0.95, 0.93, 0.88) * rim * (0.24 + 0.48 * lit);
+          gl_FragColor = vec4(color, 1.0);
+        }
+      `
+        });
+
+        const moon = new THREE.Mesh(new THREE.SphereGeometry(1.36, 128, 128), moonMat);
+        moon.position.set(1.66, 0.02, 0);
+        scene.add(moon);
+
+        const STAR_COUNT = 2200;
+        const starPositions = new Float32Array(STAR_COUNT * 3);
+        const starHome = new Float32Array(STAR_COUNT * 3);
+        const starVelocities = new Float32Array(STAR_COUNT * 3);
+        const starSizes = new Float32Array(STAR_COUNT);
+
+        const goldenAngle = Math.PI * (3 - Math.sqrt(5));
+        for (let i = 0; i < STAR_COUNT; i++) {
+            const t = (i + 0.5) / STAR_COUNT;
+            const y = 1 - 2 * t;
+            const rXZ = Math.sqrt(Math.max(0, 1 - y * y));
+            const theta = goldenAngle * i;
+            const radius = 14 + (i % 7) * 2.8;
+
+            starPositions[i * 3] = starHome[i * 3] = Math.cos(theta) * rXZ * radius;
+            starPositions[i * 3 + 1] = starHome[i * 3 + 1] = y * radius;
+            starPositions[i * 3 + 2] = starHome[i * 3 + 2] = Math.sin(theta) * rXZ * radius;
+            starSizes[i] = 1.1 + ((i * 37) % 100) / 55;
+        }
+
+        const starGeo = new THREE.BufferGeometry();
+        starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
+        starGeo.setAttribute('aSize', new THREE.BufferAttribute(starSizes, 1));
+
+        const starMat = new THREE.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            vertexShader: `
+        attribute float aSize;
+        varying float vAlpha;
+        void main() {
+          vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
+          gl_PointSize = clamp(aSize * (26.0 / -mvPosition.z), 1.2, 4.2);
+          vAlpha = smoothstep(44.0, 6.0, -mvPosition.z);
+          gl_Position = projectionMatrix * mvPosition;
+        }
+      `,
+            fragmentShader: `
+        varying float vAlpha;
+        void main() {
+          float d = length(gl_PointCoord - vec2(0.5));
+          if (d > 0.5) discard;
+          gl_FragColor = vec4(1.0, 1.0, 1.0, smoothstep(0.5, 0.08, d) * vAlpha * 0.92);
+        }
+      `
+        });
+        const stars = new THREE.Points(starGeo, starMat);
+        scene.add(stars);
+
+        let pullStrength = 0;
+        const pullTarget = new THREE.Vector3(0, 0, 0);
+        let dragging = false, prevX = 0, prevY = 0;
+
+        stage.addEventListener('pointerdown', e => {
+            dragging = true;
+            prevX = e.clientX; prevY = e.clientY;
+            const ndcX = (e.clientX / window.innerWidth) * 2 - 1;
+            const ndcY = -(e.clientY / window.innerHeight) * 2 + 1;
+            pullTarget.set(ndcX * 4.2, ndcY * 2.8, 0);
+            pullStrength = 1.0;
+        });
+        window.addEventListener('pointermove', e => {
+            if (!dragging) return;
+            moon.rotation.y += (e.clientX - prevX) * 0.006;
+            moon.rotation.x += (e.clientY - prevY) * 0.006;
+            prevX = e.clientX; prevY = e.clientY;
+        });
+        window.addEventListener('pointerup', () => { dragging = false; });
+
+        function resizeWebGL() {
+            const w = stage.clientWidth || window.innerWidth;
+            const h = stage.clientHeight || window.innerHeight;
+            renderer.setSize(w, h, false);
+            camera.aspect = w / h;
+            camera.updateProjectionMatrix();
+            moon.position.x = w < 860 ? 0 : 1.66;
+        }
+        window.addEventListener('resize', resizeWebGL);
+        resizeWebGL();
+
+        const clock = new THREE.Clock();
+        function animateWebGL() {
+            const elapsed = clock.getElapsedTime();
+            const wave7s = Math.sin((elapsed / 7.0) * Math.PI * 2.0);
+            const radialScale = 1.0 + wave7s * 0.16;
+
+            moon.rotation.y += 0.0014;
+            moon.position.y = 0.02 - scrollProgress * 0.85;
+            moon.scale.setScalar(1.0 + scrollProgress * 0.08);
+
+            const pos = starGeo.attributes.position.array;
+            for (let i = 0; i < STAR_COUNT; i++) {
+                const ix = i * 3;
+                const tx = starHome[ix] * radialScale;
+                const ty = starHome[ix + 1] * radialScale;
+                const tz = starHome[ix + 2] * radialScale;
+
+                starVelocities[ix] += (tx - pos[ix]) * 0.0032;
+                starVelocities[ix + 1] += (ty - pos[ix + 1]) * 0.0032;
+                starVelocities[ix + 2] += (tz - pos[ix + 2]) * 0.0032;
+
+                if (pullStrength > 0.02) {
+                    const dx = pullTarget.x - pos[ix], dy = pullTarget.y - pos[ix + 1], dz = pullTarget.z - pos[ix + 2];
+                    const dist = Math.hypot(dx, dy, dz) || 1;
+                    const force = (pullStrength * 0.14) / Math.max(1.2, dist * 0.35);
+                    starVelocities[ix] += (dx / dist) * force;
+                    starVelocities[ix + 1] += (dy / dist) * force;
+                    starVelocities[ix + 2] += (dz / dist) * force;
+                }
+
+                pos[ix] += starVelocities[ix];
+                pos[ix + 1] += starVelocities[ix + 1];
+                pos[ix + 2] += starVelocities[ix + 2];
+                starVelocities[ix] *= 0.92;
+                starVelocities[ix + 1] *= 0.92;
+                starVelocities[ix + 2] *= 0.92;
+            }
+            pullStrength *= 0.945;
+            starGeo.attributes.position.needsUpdate = true;
+
+            renderer.render(scene, camera);
+            requestAnimationFrame(animateWebGL);
+        }
+        animateWebGL();
+
+        // ---------- 7-SECOND SYMBOLIC ROCKET ASSEMBLY + GAS-EJECTION LIFTOFF ----------
+        const preloader = document.getElementById('preloader');
+        const lCanvas = document.getElementById('launchCanvas');
+        const lctx = lCanvas.getContext('2d');
+        const loaderPhase = document.getElementById('loaderPhase');
+        const loaderPct = document.getElementById('loaderPct');
+        const loaderBar = document.getElementById('loaderBar');
+        const LOADER_MS = 7000;
+        let gases = [];
+
+        const PARTS = [
+            { id: 'nose', startX: -120, startY: -135, rot: -0.75, assembleStart: 0.04, assembleEnd: 0.42 },
+            { id: 'upper', startX: 130, startY: -115, rot: 0.65, assembleStart: 0.10, assembleEnd: 0.46 },
+            { id: 'core', startX: 0, startY: 110, rot: 0.00, assembleStart: 0.00, assembleEnd: 0.36 },
+            { id: 'boosterL', startX: -145, startY: 65, rot: -0.55, assembleStart: 0.18, assembleEnd: 0.52 },
+            { id: 'boosterR', startX: 145, startY: 65, rot: 0.55, assembleStart: 0.22, assembleEnd: 0.56 },
+            { id: 'nozzle', startX: 0, startY: 155, rot: 0.35, assembleStart: 0.26, assembleEnd: 0.60 }
+        ];
+
+        function easeOutCubic(x) { return 1 - Math.pow(1 - x, 3); }
+
+        function drawRocketPart(id, alpha) {
+            lctx.save();
+            lctx.fillStyle = `rgba(243, 239, 230, ${alpha})`;
+            lctx.strokeStyle = `rgba(0, 0, 0, ${alpha})`;
+            lctx.lineWidth = 1.2;
+
+            if (id === 'nose') {
+                lctx.beginPath();
+                lctx.moveTo(0, -54);
+                lctx.lineTo(11, -28);
+                lctx.lineTo(-11, -28);
+                lctx.closePath();
+                lctx.fill();
+            } else if (id === 'upper') {
+                lctx.fillRect(-11, -27, 22, 22);
+                lctx.beginPath(); lctx.moveTo(-11, -16); lctx.lineTo(11, -16); lctx.stroke();
+            } else if (id === 'core') {
+                lctx.fillRect(-11, -4, 22, 42);
+                lctx.beginPath(); lctx.moveTo(-11, 14); lctx.lineTo(11, 14); lctx.stroke();
+            } else if (id === 'boosterL') {
+                lctx.beginPath();
+                lctx.moveTo(-12, 4);
+                lctx.lineTo(-22, 16);
+                lctx.lineTo(-22, 40);
+                lctx.lineTo(-12, 40);
+                lctx.closePath();
+                lctx.fill();
+            } else if (id === 'boosterR') {
+                lctx.beginPath();
+                lctx.moveTo(12, 4);
+                lctx.lineTo(22, 16);
+                lctx.lineTo(22, 40);
+                lctx.lineTo(12, 40);
+                lctx.closePath();
+                lctx.fill();
+            } else if (id === 'nozzle') {
+                lctx.beginPath();
+                lctx.moveTo(-9, 39);
+                lctx.lineTo(9, 39);
+                lctx.lineTo(13, 49);
+                lctx.lineTo(-13, 49);
+                lctx.closePath();
+                lctx.fill();
+            }
+            lctx.restore();
+        }
+
+        function runLoader() {
+            const start = performance.now();
+            gases = [];
+            preloader.classList.remove('done');
+
+            function frame(now) {
+                const elapsed = now - start;
+                const t = Math.min(1, elapsed / LOADER_MS);
+                const pct = Math.round(t * 100);
+                loaderPct.textContent = `${pct}%`;
+                loaderBar.style.width = `${pct}%`;
+
+                if (t < 0.36) loaderPhase.textContent = 'T-07.0 • COMPONENT INTEGRATION';
+                else if (t < 0.62) loaderPhase.textContent = 'T-01.5 • LOCK & CRYOGENIC PRESSURIZATION';
+                else if (t < 0.86) loaderPhase.textContent = 'T+00.0 • GAS EJECTION & LIFTOFF';
+                else loaderPhase.textContent = 'T+03.0 • ORBITAL HANDOFF';
+
+                lctx.clearRect(0, 0, lCanvas.width, lCanvas.height);
+                const cx = lCanvas.width / 2, earthY = 304, earthR = 92;
+
+                lctx.save();
+                lctx.beginPath();
+                lctx.arc(cx, earthY, earthR, Math.PI * 1.05, Math.PI * 1.95);
+                lctx.closePath();
+                lctx.fillStyle = '#070707';
+                lctx.fill();
+                lctx.strokeStyle = 'rgba(243, 239, 230, 0.85)';
+                lctx.lineWidth = 1.3;
+                lctx.stroke();
+                lctx.clip();
+
+                const spin = elapsed * 0.0014;
+                lctx.strokeStyle = 'rgba(243, 239, 230, 0.24)';
+                for (let i = -3; i <= 3; i++) {
+                    const offset = ((i * 34 + spin * 42) % 210) - 105;
+                    lctx.beginPath();
+                    lctx.ellipse(cx + offset, earthY + 16, 26, earthR * 0.85, 0, 0, Math.PI * 2);
+                    lctx.stroke();
+                }
+                lctx.restore();
+
+                const assembledRatio = Math.min(1, t / 0.60);
+                if (t < 0.64) {
+                    lctx.save();
+                    lctx.strokeStyle = `rgba(243, 239, 230, ${(1 - t / 0.64) * 0.22})`;
+                    lctx.setLineDash([4, 4]);
+                    lctx.strokeRect(cx - 32, 118, 64, 116);
+                    lctx.restore();
+                }
+
+                const liftT = Math.max(0, (t - 0.60) / 0.40);
+                const rocketX = cx + Math.sin(liftT * 1.2) * 10;
+                const rocketY = (earthY - earthR - 46) - Math.pow(liftT, 1.8) * 195;
+
+                if (t > 0.56 && t < 0.98) {
+                    const nearPad = Math.max(0, 1 - liftT * 2.2);
+                    for (let i = 0; i < 4; i++) {
+                        const side = (Math.random() - 0.5) * 2;
+                        gases.push({
+                            x: rocketX + side * 8,
+                            y: rocketY + 48,
+                            vx: side * (1.8 + nearPad * 4.5) + (Math.random() - 0.5) * 1.1,
+                            vy: 1.4 + Math.random() * 2.3 + nearPad * 0.7,
+                            r: 5 + Math.random() * 6,
+                            growth: 0.78 + Math.random() * 0.85,
+                            alpha: 0.58 + Math.random() * 0.22,
+                            hot: Math.random() < 0.35
+                        });
+                    }
+                }
+
+                gases = gases.filter(g => g.alpha > 0.015);
+                for (const g of gases) {
+                    g.x += g.vx; g.y += g.vy;
+                    g.vx *= 0.965; g.vy *= 0.95;
+                    g.r += g.growth; g.alpha *= 0.952;
+                    const grad = lctx.createRadialGradient(g.x, g.y, g.r * 0.1, g.x, g.y, g.r);
+                    if (g.hot) {
+                        grad.addColorStop(0, `rgba(248,245,238,${g.alpha})`);
+                        grad.addColorStop(0.55, `rgba(205,202,194,${g.alpha * 0.45})`);
+                        grad.addColorStop(1, 'rgba(248,245,238,0)');
+                    } else {
+                        grad.addColorStop(0, `rgba(225,222,214,${g.alpha * 0.58})`);
+                        grad.addColorStop(0.65, `rgba(130,128,124,${g.alpha * 0.26})`);
+                        grad.addColorStop(1, 'rgba(130,128,124,0)');
+                    }
+                    lctx.fillStyle = grad;
+                    lctx.beginPath(); lctx.arc(g.x, g.y, g.r, 0, Math.PI * 2); lctx.fill();
+                }
+
+                if (t > 0.58 && t < 0.96) {
+                    const jetLen = 28 + Math.sin(elapsed * 0.06) * 8;
+                    const jetGrad = lctx.createLinearGradient(rocketX, rocketY + 46, rocketX, rocketY + 46 + jetLen);
+                    jetGrad.addColorStop(0, 'rgba(248,245,238,0.96)');
+                    jetGrad.addColorStop(0.55, 'rgba(215,212,204,0.52)');
+                    jetGrad.addColorStop(1, 'rgba(248,245,238,0)');
+                    lctx.fillStyle = jetGrad;
+                    lctx.beginPath();
+                    lctx.moveTo(rocketX - 7, rocketY + 46);
+                    lctx.quadraticCurveTo(rocketX, rocketY + 46 + jetLen * 1.15, rocketX + 7, rocketY + 46);
+                    lctx.fill();
+                }
+
+                for (const p of PARTS) {
+                    const rawP = Math.min(1, Math.max(0, (t - p.assembleStart) / (p.assembleEnd - p.assembleStart)));
+                    const k = easeOutCubic(rawP);
+                    const ox = p.startX * (1 - k);
+                    const oy = p.startY * (1 - k);
+                    const angle = p.rot * (1 - k);
+                    const partAlpha = 0.32 + k * 0.68;
+
+                    lctx.save();
+                    lctx.translate(rocketX + ox, rocketY + oy);
+                    lctx.rotate(angle);
+                    drawRocketPart(p.id, partAlpha);
+                    lctx.restore();
+                }
+
+                if (assembledRatio > 0.98 && liftT < 0.15) {
+                    lctx.strokeStyle = 'rgba(248, 245, 238, 0.45)';
+                    lctx.lineWidth = 1;
+                    lctx.strokeRect(rocketX - 26, rocketY - 58, 52, 112);
+                }
+
+                if (elapsed < LOADER_MS) requestAnimationFrame(frame);
+                else setTimeout(() => preloader.classList.add('done'), 200);
+            }
+            requestAnimationFrame(frame);
+        }
+
+        document.getElementById('replayBtn').onclick = runLoader;
+        runLoader();
+    </script>
+</body>
+
+</html>
